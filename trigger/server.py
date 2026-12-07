@@ -88,6 +88,10 @@ class DownloadRequest(BaseModel):
         description="Episode numbers or ranges, e.g. ['1-12'] or ['3','5','7-9']",
     )
     resolution: Optional[str] = None
+    # Direct kisskh drama id (from the show URL). When set, udb downloads this
+    # exact show and skips keyword search — avoids misses when site search
+    # ranking drops the title or the title/releaseDate years disagree.
+    kisskh_id: Optional[int] = None
     # free-form label shown in UI; not passed to udb
     source_url: Optional[str] = None
     # If true, also register this show for daily auto-rescan so newly-aired
@@ -102,6 +106,7 @@ class WatchRequest(BaseModel):
     seasons: Optional[list[str]] = None
     episodes: Optional[list[str]] = None
     resolution: Optional[str] = None
+    kisskh_id: Optional[int] = None
     source_url: Optional[str] = None
 
 
@@ -121,6 +126,7 @@ def _rescan_all_watches() -> int:
             "seasons": payload.get("seasons"),
             "episodes": payload.get("episodes"),
             "resolution": payload.get("resolution") or "720",
+            "kisskh_id": payload.get("kisskh_id"),
             "source_url": payload.get("source_url"),
         }
         try:

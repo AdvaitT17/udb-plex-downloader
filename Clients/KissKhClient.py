@@ -121,29 +121,45 @@ class KissKhClient(BaseClient):
 
             # Get basic details available from the site
             for result in search_data:
-                series_id = result['id']
-                self.logger.debug(f'Fetching additional details for series_id: {series_id}')
-                series_data = self._send_request(self.series_url + str(series_id), return_type='json')
-                item = {
-                    'title': series_data['title'],
-                    'series_id': series_id,
-                    'country': series_data['country'],
-                    'episodesCount': series_data['episodesCount'],
-                    'series_type': series_data['type'],
-                    'status': series_data['status'],
-                    'episodes': series_data['episodes']
-                }
-                try:
-                    item['year'] = series_data['releaseDate'].split('-')[0]
-                except:
-                    item['year'] = 'XXXX'
-
+                item = self._build_series_item(result['id'])
                 # Add index to every search result
                 search_results[idx] = item
                 self._show_search_results(idx, item)
                 idx += 1
 
         return search_results
+
+    def _build_series_item(self, series_id):
+        '''
+        fetch a single drama's details by its kisskh id and return the same
+        item dict shape used by search results
+        '''
+        self.logger.debug(f'Fetching details for series_id: {series_id}')
+        series_data = self._send_request(self.series_url + str(series_id), return_type='json')
+        item = {
+            'title': series_data['title'],
+            'series_id': series_id,
+            'country': series_data['country'],
+            'episodesCount': series_data['episodesCount'],
+            'series_type': series_data['type'],
+            'status': series_data['status'],
+            'episodes': series_data['episodes']
+        }
+        try:
+            item['year'] = series_data['releaseDate'].split('-')[0]
+        except:
+            item['year'] = 'XXXX'
+        return item
+
+    def fetch_series_by_id(self, series_id):
+        '''
+        build a one-entry search_results dict for a known kisskh id, bypassing
+        keyword search (used when the show id is known from its page URL)
+        '''
+        item = self._build_series_item(series_id)
+        results = {1: item}
+        self._show_search_results(1, item)
+        return results
 
     # step-2
     def fetch_episodes_list(self, target):

@@ -81,7 +81,22 @@ def get_series_type(keys, predefined_input=None):
 
     return types[series_type]
 
-def search_and_select_series(predefined_search_input=None, predefined_year_input=None):
+def search_and_select_series(predefined_search_input=None, predefined_year_input=None, predefined_series_id=None):
+    # Direct id lookup — skip keyword search entirely. Used when the exact
+    # show id is known (e.g. scraped from its page URL), which sidesteps
+    # unreliable site search ranking and title/releaseDate year mismatches.
+    if predefined_series_id:
+        if not hasattr(client, 'fetch_series_by_id'):
+            logger.error(f'Direct id lookup not supported by this client')
+            raise ExitException(0)
+        colprint('predefined', f'\nUsing Predefined Input for series id: {predefined_series_id}')
+        colprint('header', "\nSearch Results:")
+        results = client.fetch_series_by_id(predefined_series_id)
+        if not results:
+            logger.error(f'No series found for id {predefined_series_id}')
+            raise ExitException(0)
+        return results[next(iter(results))]
+
     while True:
         logger.debug("Search and select series")
         # get search keyword from user input
@@ -351,6 +366,7 @@ if __name__ == '__main__':
         parser.add_argument('-v', '--version', default=False, action='store_true', help='display current version of UDB')
         parser.add_argument('-s', '--series-type', type=int, help='type of series')
         parser.add_argument('-n', '--series-name', help='name of the series to search')
+        parser.add_argument('-i', '--series-id', help='direct series id (skips search; client-specific, e.g. kisskh drama id)')
         parser.add_argument('-y', '--series-year', type=int, help='release year of the series')
         parser.add_argument('-S', '--seasons', action='append', help='seasons number to download (only applicable for TV Shows)')
         parser.add_argument('-e', '--episodes', action='append', help='episodes number to download')
@@ -375,6 +391,7 @@ if __name__ == '__main__':
         display_version = args.version
         series_type_predef = args.series_type
         series_name_predef = args.series_name
+        series_id_predef = args.series_id
         series_year_predef = args.series_year
         seasons_predef = '-'.join(args.seasons) if args.seasons else None
         episodes_predef = '-'.join(args.episodes) if args.episodes else None
@@ -462,7 +479,7 @@ if __name__ == '__main__':
         check_if_exists(downloader_config['download_dir'])
 
         # search in an infinite loop till you get your series
-        target_series = search_and_select_series(series_name_predef, series_year_predef)
+        target_series = search_and_select_series(series_name_predef, series_year_predef, series_id_predef)
         logger.info(f'Selected series: {target_series}')
 
         # fetch episode links
