@@ -299,6 +299,12 @@ class Worker:
             search_name = f'"{search_name}"'
         cmd += ["-n", search_name]
 
+        # Direct kisskh id (scraped from the show URL) — pins the exact show
+        # and makes udb skip keyword search. -n is still sent above so the
+        # post-download Plex rename keeps using the clean title.
+        if payload.get("kisskh_id"):
+            cmd += ["-i", str(payload["kisskh_id"])]
+
         if payload.get("year"):
             cmd += ["-y", str(int(payload["year"]))]
         for season in payload.get("seasons") or []:

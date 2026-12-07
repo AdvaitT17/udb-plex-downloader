@@ -271,9 +271,18 @@
     const labelYear = year ? ` (${year})` : "";
     setStatus(`Queueing: ${title.name}${labelYear}…`, "pending");
 
+    // KissKh show URLs carry the exact drama id (?id=1055). Passing it lets
+    // udb fetch the show directly and skip keyword search, which otherwise
+    // misses titles the site's search ranks poorly (e.g. "To Love").
+    const kisskhId = (() => {
+      const v = new URLSearchParams(location.search).get("id");
+      return v && /^\d+$/.test(v) ? parseInt(v, 10) : null;
+    })();
+
     const payload = {
       name: title.name,
       year,
+      kisskh_id: kisskhId,
       series_type: 2, // KissKh
       // Always pin a resolution so udb never drops to an interactive prompt
       // when 720 isn't available — the KissKh client's alternate_resolution_
